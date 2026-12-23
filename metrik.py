@@ -1,16 +1,11 @@
-"""Metrik dan simulasi bersama untuk evaluasi akhir. Semua kontroler dinilai dengan fungsi yang sama.
-
-contour_max_mm : jarak terjauh nozzle dari jalur yang diprogram
-resid_vib_mm   : setengah ayunan puncak-ke-puncak, mulai 50 ms setelah PERINTAH selesai (setelah jeda shaper)
-settle_ms      : lama setelah LINTASAN ASLI selesai sampai nozzle tetap dalam 0,05 mm (jeda shaper ikut dihitung)
-"""
+#kode yang berisi rumus rumus penilaian seperti galat kontur, getara, waktu cool down.
+#semua kontroller dinilai dengan fungsi yang sama supaya perbandingannya adil
 import numpy as np
 import baselines as BL
 import mpc_kalman as MPC
 from belt_env import AXES, DT, DU_MAX, HOLD, BeltAxis
 
 HOLD_MS = 300
-# PID asli, dan PID yang disetel ulang untuk Ender-3 V2 (hasil penyetelan_pid.py)
 PID_ASLI = {ax: (BL.KP[i], BL.KI[i], BL.KD[i]) for i, ax in enumerate("XY")}
 PID_BARU = {"X": (7800.0, 50.0, 140.0), "Y": (4500.0, 50.0, 140.0)}
 

@@ -1,4 +1,5 @@
-"""How far may the true belt stiffness be from the 8000 N/m used in training? Aggressive square, 3 seeds."""
+#kode untuk menguji seberapa besar galat RL ketika stiffness belt sebenarnya berbeda dari 8000 N/m yang dipakai saat latihan. 
+#stiffness ini divariasikan dari 5000 sampai 38.500 N/m
 import csv
 import numpy as np
 import torch

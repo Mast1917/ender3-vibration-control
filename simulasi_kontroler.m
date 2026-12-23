@@ -1,29 +1,23 @@
-%% Simulasi kontroler robot Cartesian bersabuk (Creality Ender-3 V2)
-% Isi  : respons frekuensi sumbu sabuk, lalu lintasan persegi 100 mm (400 mm/s, 10 m/s^2)
-%        dengan PID+FF, ZV, MPC+KF, dan RL+KF pada plant yang sama, kestabilan MPC,
-%        pengaruh kekakuan sabuk, dan perbandingan dengan PID yang disetel ulang.
-% Butuh: policy_rl.mat (bobot jaringan hasil training PPO). Tidak perlu toolbox.
-% Hasil: folder hasil_matlab (grafik PNG dan tabel CSV).
+% Simulasi kontroler robot Cartesian bersabuk (Creality Ender-3 V2)
 clear; clc; close all;
 folder = fileparts(mfilename('fullpath'));
 if ~isempty(folder), cd(folder); end
 if ~exist('hasil_matlab', 'dir'), mkdir('hasil_matlab'); end
 
-%% KONFIGURASI
-P.dt    = 1e-3;                     % [s]     periode kontrol
-P.sub   = 5;                        % langkah integrasi 0,2 ms
-P.m_m   = [0.13 0.13];              % [kg]    massa ekuivalen motor X, Y
-P.m_n   = [0.40 0.85];              % [kg]    carriage (X), meja (Y)
-P.k     = [8000 8000];              % [N/m]   kekakuan sabuk
-P.c     = [2.8 2.8];                % [N s/m] redaman sabuk
-P.b     = [0.5 0.5];                % [N s/m] gesekan motor
-P.u_max = 60;                       % [N]     gaya maksimum
-P.enc   = 0.040/3200;               % [m]     resolusi encoder
+P.dt    = 1e-3; % periode kontrol
+P.sub   = 5;                        
+P.m_m   = [0.13 0.13]; % massa kg motor X, Y
+P.m_n   = [0.40 0.85]; % kg carriage X dan meja Y
+P.k     = [8000 8000]; % stiffness sabuk
+P.c     = [2.8 2.8]; % redaman sabuk
+P.b     = [0.5 0.5]; %gesekan motor N s/m
+P.u_max = 60;                     
+P.enc   = 0.040/3200; % resolusi encoder
 P.Kp = [1800 2200];  P.Ki = [50 50];  P.Kd = [45 55];   % gain PID asli
-P.Kp2 = [7800 4500];  P.Kd2 = [140 140];           % disetel ulang untuk Ender-3 V2 (penyetelan_pid.py)
+P.Kp2 = [7800 4500];  P.Kd2 = [140 140];           % disetel ulang untuk Ender-3 V2 
 P.net = load('policy_rl.mat');
 
-%% RESPONS FREKUENSI
+% RESPONS FREKUENSI
 f = logspace(0, 2.3, 1500);  s = 1i*2*pi*f;
 kanvas(7, 4.2);
 for ax = 1:2
@@ -45,7 +39,7 @@ for ax = 1:2
 end
 simpan(gcf, 'respons_frekuensi');
 
-%% SIMULASI LINTASAN PERSEGI
+% Simulasi Lintasan Persegi
 titik = [0 0; 0.1 0; 0.1 0.1; 0 0.1; 0 0];
 ref   = lintasan(titik, 0.40, 10, P.dt);
 nama  = {'PID+FF', 'ZV', 'MPC+KF', 'RL+KF'};
@@ -65,9 +59,9 @@ tabel = cell2table(tabel, 'VariableNames', {'Plant', 'Controller', 'ContourMax_m
 disp(tabel);
 writetable(tabel, fullfile('hasil_matlab', 'tabel_matlab.csv'));
 
-%% GRAFIK
+% GRAFIK
 warna = [0.45 0.45 0.45; 0 0.62 0.45; 0.84 0.37 0; 0 0.45 0.70];   % PID, ZV, MPC, RL
-kanvas(3.5, 2.9);  tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+kanvas(3.5, 2.6);  tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 for i = 1:2
     nexttile; hold on; grid on; box on;
     plot(titik(:, 1)*1e3, titik(:, 2)*1e3, 'k-', 'LineWidth', 0.8);
@@ -91,7 +85,7 @@ for i = 1:2
 end
 simpan(gcf, 'galat_kontur');
 
-kanvas(3.5, 3.6);
+kanvas(3.5, 2.8);
 for j = [4 3 1]
     h = hasil{1, j};
     subplot(2, 1, 1); hold on; grid on; box on;
@@ -110,8 +104,8 @@ grid on; hold on; yl = xlim; plot(yl, [0.4 0.4], 'k--');
 set(gca, 'XTickLabel', kasus(:, 1)); ylabel('Max. contour error (mm)');
 legend([nama, {'Nozzle diameter'}], 'Location', 'northeast');  ylim([0 3.6]);
 simpan(gcf, 'ringkasan_kontur');
-%% KESTABILAN MPC DAN SWEEP KEKAKUAN SABUK
-% Model di dalam kontroler tetap 8000 N/m, yang diubah hanya kekakuan plant.
+
+%bagian kestabilan MCP dan sweep belt
 ks = [5 6 7 8 9 10 11 12 13 14 16 18 20 25 30 38.5]*1e3;
 kr = linspace(4e3, 40e3, 181);  rho = zeros(numel(kr), 2);
 for ax = 1:2
@@ -131,7 +125,7 @@ sweep = array2table([ks'/1e3 sweep], 'VariableNames', {'k_kN_per_m', 'PID_FF', '
 disp(sweep);
 writetable(sweep, fullfile('hasil_matlab', 'sweep_kekakuan.csv'));
 
-kanvas(3.5, 4.2);  tiledlayout(2, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
+kanvas(3.5, 3.4);  tiledlayout(2, 1, 'TileSpacing', 'compact', 'Padding', 'compact');
 nexttile;
 for j = 1:numel(nama)
     semilogy(ks/1e3, sweep{:, j + 1}, 'o-', 'Color', warna(j, :), 'LineWidth', 1.2, 'MarkerSize', 3); hold on;
@@ -145,7 +139,7 @@ xlabel('True belt stiffness (kN/m)'); ylabel('MPC spectral radius');
 legend('Axis X', 'Axis Y', 'Stability limit', 'Location', 'northwest');
 simpan(gcf, 'kekakuan');
 
-%% PERBANDINGAN DENGAN PID DAN SHAPER YANG DISETEL ULANG
+% Perbaingan dengan PID dan input shape yang sudah dikalibrasi ulang
 semua = {'PID+FF', 'ZV', 'ZVD', 'PID+FF (retuned)', 'ZV (retuned)', 'ZVD (retuned)', 'MPC+KF', 'RL+KF'};
 G = zeros(numel(semua), 2);  V = G;
 for i = 1:2
@@ -166,9 +160,24 @@ for i = 1:2
 end
 legend('Nominal plant', 'Mass +30%, k -20%', 'Location', 'southeast');
 simpan(gcf, 'setelan_ulang');
+
+% Sudut pertama untuk pengendali klasik
+klasik = {'PID+FF', 'ZV', 'ZVD', 'ZV (retuned)', 'ZVD (retuned)'};
+wk = [0.45 0.45 0.45; 0 0.62 0.45; 0.55 0.55 0; 0 0.62 0.45; 0.55 0.55 0];  gaya = {'-', '-', '-', '--', '--'};
+kanvas(3.5, 2.7);  tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+for i = 1:2
+    nexttile; hold on; grid on; box on;
+    plot(titik(:, 1)*1e3, titik(:, 2)*1e3, 'k-', 'LineWidth', 0.8);
+    for j = 1:numel(klasik)
+        h = simulasi(klasik{j}, ref, kasus{i, 2}, P);
+        plot(h.nozzle(:, 1)*1e3, h.nozzle(:, 2)*1e3, gaya{j}, 'Color', wk(j, :), 'LineWidth', 1.2);
+    end
+    xlim([98 102]); ylim([-0.5 8]); xlabel('X (mm)'); ylabel('Y (mm)'); title(kasus{i, 1});
+end
+lg = legend(['Reference', klasik], 'NumColumns', 3);  lg.Layout.Tile = 'south';
+simpan(gcf, 'sudut_klasik');
 fprintf('Grafik dan tabel tersimpan di folder hasil_matlab\n');
 
-%% FUNGSI
 function r = lintasan(titik, v_max, a_max, dt)
 % Profil trapezoidal, berhenti di setiap sudut (sama dengan trajectories.py)
 r.p = []; r.v = []; r.a = [];
@@ -210,7 +219,6 @@ end
 
 function [wn, z] = mode_loop(ax, P)
 % Mode terlambat dari loop PID (gain baru) + sabuk nominal, diskret 1 ms
-% State: xm vm xn vn, integral, kecepatan terfilter, encoder sebelumnya
 S = zeros(7);
 for i = 1:7
     q = zeros(7, 1);  q(i) = 1;
@@ -265,7 +273,6 @@ end
 
 function rho = radius_mpc(ax, k, m, P)
 % Radius spektral loop tertutup MPC + Kalman filter saat batas gaya tidak aktif.
-% State: plant (4), estimator (5), gaya sebelumnya (1). Referensi nol.
 S = zeros(10);
 for i = 1:10
     z = zeros(10, 1);  z(i) = 1;  x = z(1:4);  xh = z(5:9);

@@ -1,8 +1,5 @@
-"""
-Classical baselines: PID + feedforward, ZV and ZVD input shaping
-
-Comparison with MPC and RL on the same plant and sensor: bandingkan_kontroler.py
-"""
+#kode yang berisi kontroller klasik PID dengan feedforwared dan input shaping ZV dan ZVD. 
+#terdiri dari Gain PID awal dan batas gaya motor 60N
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -14,18 +11,13 @@ from trajectories import (
     GRAVITY, traj_square
 )
 
-# ==============================================================================
-# HEADER CONFIG: BASELINE CONTROLLER TUNING
-# ==============================================================================
 # PID Feedback Gains for [X, Y, Z] axes
 KP = np.array([1800.0, 2200.0, 3000.0])
 KI = np.array([50.0,   50.0,   100.0])
 KD = np.array([45.0,   55.0,   80.0])
 
-# Motor Actuator Force Saturation Limits (Newtons)
+# gaya aktuator motor
 F_MAX = np.array([60.0, 60.0, 60.0])
-# ==============================================================================
-
 
 class DummyBeltRobotSim:
     """
@@ -59,7 +51,6 @@ class DummyBeltRobotSim:
     def step(self, force_cmd):
         u = np.clip(force_cmd, -F_MAX, F_MAX)
 
-        # X and Y Axes: Two-Mass Elastic Belt Dynamics
         for ax in [0, 1]:
             f_belt = self.k_b[ax] * (self.p_motor[ax] - self.p_nozzle[ax]) + \
                      self.c_b[ax] * (self.v_motor[ax] - self.v_nozzle[ax])
@@ -104,14 +95,13 @@ class PIDFeedforwardController:
         self.integral_err = np.zeros(3)
 
     def compute(self, state, p_ref, v_ref, a_ref):
-        # Realistic sensor assumption: feedback uses motor encoder only (no direct nozzle sensor)
         err = p_ref - state["p_motor"]
         d_err = v_ref - state["v_motor"]
         self.integral_err += err * self.dt
 
         u_fb = self.kp * err + self.ki * self.integral_err + self.kd * d_err
         u_ff = self.m_total * a_ref + self.b_total * v_ref
-        u_ff[2] += self.m_total[2] * GRAVITY  # Gravity compensation on Z-axis
+        u_ff[2] += self.m_total[2] * GRAVITY  
 
         return np.clip(u_fb + u_ff, -F_MAX, F_MAX)
 
@@ -231,7 +221,6 @@ def run_baseline_experiment(traj, use_shaper=False, shaper_mode="ZV",
 if __name__ == "__main__":
     sq = traj_square(side=0.10, profile_type="trapezoidal", v_max=0.40, a_max=10.0)
 
-    # Run 4 benchmark cases (Nominal vs. +30% Nozzle Mass & -20% Belt Stiffness Mismatch)
     cases = {
         "PID+FF (Nominal)": run_baseline_experiment(sq, use_shaper=False),
         "ZV + PID+FF (Nominal)": run_baseline_experiment(sq, use_shaper=True, shaper_mode="ZV"),
@@ -243,7 +232,6 @@ if __name__ == "__main__":
         ),
     }
 
-    # Print quantitative evaluation table for IEEE report
     print("\n" + "="*78)
     print(f"{'Controller Case':<26} | {'RMSE (mm)':>10} | {'Max Err (mm)':>12} | {'Res. Vib (mm)':>13} | {'Time (s)':>8}")
     print("-"*78)
@@ -262,10 +250,8 @@ if __name__ == "__main__":
         print(f"{name:<26} | {rmse:10.3f} | {max_err:12.3f} | {res_vib:13.4f} | {cycle_time:8.3f}")
     print("="*78 + "\n")
 
-    # Generate 2-panel comparison figure
     fig, axs = plt.subplots(2, 1, figsize=(9.5, 8))
 
-    # Panel 1: Zoomed view of sharp bottom-right corner (100 mm, 0 mm)
     axs[0].plot(sq["pos"][:, 0]*1000, sq["pos"][:, 1]*1000, "k--", linewidth=1.5, label="Reference Corner")
     styles = ["-", "-", "--", "-."]
     for (name, res), st in zip(cases.items(), styles):
@@ -278,7 +264,6 @@ if __name__ == "__main__":
     axs[0].legend(loc="upper left")
     axs[0].grid(True)
 
-    # Panel 2: X-axis tracking error & residual vibration over time
     for (name, res), st in zip(cases.items(), styles):
         axs[1].plot(res["t"], errors_x[name], linestyle=st, label=name)
     axs[1].set_xlabel("Time (s)")

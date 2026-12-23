@@ -1,61 +1,90 @@
 # Vibration-Aware Trajectory Tracking for a Belt-Driven 3-DOF Cartesian Robot
+A 3D printer moves its nozzle with a belt. When it turns a corner quickly, the belt stretches a little and the nozzle vibrates, so the printed corner is not sharp. The printer cannot see this, because the sensor only reads the motor and not the nozzle.
 
-EL4033 Robotics group project. The robot is a Creality Ender-3 V2 modelled as two masses joined by a belt on X and Y. Only the motor encoder is measured. Five controllers are compared on the same plant and trajectories: PID with feedforward, ZV and ZVD input shaping, MPC with a Kalman filter, and a residual reinforcement learning policy (PPO) with a Kalman filter.
+In this project we simulate a Creality Ender-3 V2 and compare several ways to reduce that error PID, input shaping (ZV and ZVD), MPC, and a reinforcement learning (RL) controller. All of them are tested on the same robot, with the same sensor and the same paths.
 
-## Run
+# software requirement
 
-**MATLAB** (no toolbox needed, tested in R2024b): open `simulasi_kontroler.m` and press Run. It takes about a minute and writes figures and tables to `hasil_matlab/`. Then run `grafik_evaluasi.m` for the figures in `hasil_akhir/`.
+- MATLAB (we used R2024b, no extra toolbox needed)
+- Python 3.10 or newer
 
-**Python** (3.10 or newer):
+You can start with MATLAB only. Python is needed if you want to repeat the full evaluation or train the RL controller yourself.
 
-```bash
-python -m venv .venv
-.venv\Scripts\activate                  # Linux/macOS: source .venv/bin/activate
-pip install -r requirements.txt
-python bandingkan_kontroler.py          # all controllers, about 5-8 minutes
-python mpc_kalman.py                    # MPC computation time, constraint test, stability
-python eval_rl.py                       # three RL variants on every trajectory
-python evaluasi_akhir.py                # final evaluation on 27 plants, about 5 minutes, writes hasil_akhir/
-python penyetelan_pid.py                # retunes the PID gains for the Ender-3 V2 parameters
-python waktu_komputasi.py               # computation time of MPC and RL
-python stiffness_sweep.py               # RL error against true belt stiffness
-python analysis.py                      # observability, stability, bound on the RL action
+# Running the simulation in MATLAB
+
+1. Download or clone this repository.
+2. Open `simulasi_kontroler.m` in MATLAB.
+3. Click **Run**. If MATLAB asks, choose **Change Folder**.
+4. Wait for about one minute. The figures will show up, and they are also saved in the `hasil_matlab` folder.
+5. To make the other figures, run `grafik_evaluasi.m` and `grafik_laporan.m` in the same way.
+
+If everything works, the maximum error on the normal robot should be about 1.342 mm for PID and 0.072 mm for RL.
+
+# Running the evaluation in Python
+These steps are for Windows, using the Command Prompt.
+
+1. Open a terminal in the project folder.
+2. Create a virtual environment and activate it:
+
+   ```bat
+   python -m venv .venv
+   .venv\Scripts\activate
+   ```
+
+   On Linux or macOS, activate it with `source .venv/bin/activate`.
+
+3. Install the libraries. This can take a few minutes because PyTorch is quite large:
+
+   ```bat
+   python -m pip install -r requirements.txt
+   ```
+
+4. Run a short script first to check that the installation works:
+
+   ```bat
+   python analysis.py
+   ```
+
+5. Run the main evaluation. It takes around 5 minutes or more, depending on your computer:
+
+   ```bat
+   python evaluasi_akhir.py
+   ```
+
+6. The results are saved in the `hasil_akhir` folder. Run `grafik_evaluasi.m` in MATLAB to turn them into figures.
+
+# Training the RL controller (optional step actually)
+
+The trained models are already in the `models` folder, so you can skip this part. If you want to train them again, run:
+
+```bat
+python train_rl.py
 ```
 
-The trained policies are in `models/`, so training is optional: `python train_rl.py` (add `--no-dr` or `--obs enc` for the other two variants). It takes about 1.5 minutes per axis and seed on a CPU.
+This replaces the main models in the `models` folder, so make a copy of the folder first. The new results may be slightly different from ours.
 
-## Files
+# location of important things
 
-| File | Content |
-|---|---|
-| `trajectories.py` | Robot parameters, square, zigzag, circle and speed-sweep trajectories |
-| `baselines.py` | PID with feedforward, ZV and ZVD shapers |
-| `mpc_kalman.py` | Linear MPC (40 ms horizon) with a Kalman filter and OSQP |
-| `belt_env.py` | Two-mass simulator, encoder, Kalman filter, RL environment |
-| `train_rl.py`, `eval_rl.py` | PPO training and evaluation (PyTorch, Stable-Baselines3) |
-| `bandingkan_kontroler.py` | Comparison of all controllers, writes `hasil/` |
-| `metrik.py`, `evaluasi_akhir.py` | Shared metrics and the final evaluation |
-| `penyetelan_pid.py`, `waktu_komputasi.py` | PID retuning and timing |
-| `simulasi_kontroler.m`, `policy_rl.mat` | The same simulation in MATLAB with the trained network weights (seed 0) |
-| `laporan/` | Report sections in LaTeX (IEEEtran) |
+- The robot parameters and the paths are in `trajectories.py`.
+- PID, ZV and ZVD are in `baselines.py`.
+- MPC and its Kalman filter are in `mpc_kalman.py`.
+- The simulated robot used for RL is in `belt_env.py`, and the training is in `train_rl.py`.
+- The final comparison is in `evaluasi_akhir.py`, and the way we measure the error is in `metrik.py`.
+- `policy_rl.mat` contains the trained RL network for MATLAB. Please do not delete it, because the MATLAB simulation needs it.
 
-## Main result
+The other Python files are for extra tests, such as retuning the PID, measuring the computation time, and changing the belt stiffness.
 
-Square, 100 mm sides, 0.4 m/s, 10 m/s². Maximum contour error in mm:
+# What we found
 
-| True plant | PID+FF | ZV | ZVD | MPC+KF | RL+KF |
-|---|---|---|---|---|---|
-| Same as model | 1.342 | 0.529 | 0.920 | 0.107 | 0.079 |
-| Mass +30 %, stiffness -20 % | 2.981 | 2.074 | 1.347 | 1.324 | 1.270 |
-| Mass -30 %, stiffness +20 % | 1.393 | 0.959 | 1.613 | 0.420 | 0.483 |
-| Stiffness 38.5 kN/m (model: 8) | 0.486 | 0.594 | 1.350 | unstable | 1.519 |
+We mainly look at how far the nozzle moves away from the path. On a 100 mm square at 0.4 m/s, the maximum error was 1.342 mm with PID, 0.529 mm with ZV, 0.107 mm with MPC and 0.077 mm with RL. The RL number is the average of three trained models, so it is slightly different from the MATLAB result, which uses only one.
 
-The PID gains above were first chosen for an earlier set of robot parameters. With gains retuned for the Ender-3 V2 (`penyetelan_pid.py`) MPC and RL are still the best on the nominal plant, but at mass +30 %, stiffness -20 % ZV gives 0.862 mm and ZVD 0.599 mm, better than MPC and RL.
+MPC and RL are therefore very accurate when the robot matches the model. The result changes when the load is 30% heavier and the belt is 20% softer. In that case MPC and RL both have an error of about 1.3 mm, while ZVD with retuned settings has only 0.599 mm.
 
-MPC and RL are close when the model is right. Both need a good estimate of the belt stiffness: MPC loses stability at about 12.5 kN/m, and RL becomes worse than PID+FF from 12 kN/m.
+From these results, knowing the real belt stiffness is more important than choosing between MPC and RL.
 
-## Limits
+# Limitations
 
-- Simulation only. Dry friction, backlash and motor torque loss at speed are not modelled. Z is constant in every test.
-- In MATLAB the MPC force limit is a simple clip, in Python a quadratic program. The two agree unless the limit is reached.
-- If a parameter in `trajectories.py` changes, retrain the RL policies.
+- Everything here is a simulation. We have not tested it on a real printer.
+- The belt stiffness is an assumed value, not a measured one.
+- Dry friction, backlash and the loss of motor torque at high speed are not included.
+- If you change the robot parameters in `trajectories.py`, the RL controller has to be trained again. The MATLAB file has its own copy of the parameters, so change them there too.

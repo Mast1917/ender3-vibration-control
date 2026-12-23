@@ -1,8 +1,5 @@
-"""Setel ulang Kp dan Kd PID+FF untuk parameter Ender-3 V2.
-
-Gerakan dan plant validasinya sama dengan yang dipakai memilih policy RL (12 gerakan acak, bukan lintasan uji).
-Ki tetap 50. Syarat: loop stabil sampai kekakuan 38,5 kN/m.
-"""
+#kode untuk mencari ulang nilai Kp dan Kd yang cocok untuk Ender-3 V2
+#pencarian memakai 12 gerakan acak dan bukan lintasan uji
 import numpy as np
 from metrik import PID_ASLI, jalankan
 from train_rl import VAL

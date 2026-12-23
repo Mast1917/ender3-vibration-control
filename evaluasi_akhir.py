@@ -1,8 +1,5 @@
-"""Evaluasi akhir semua kontroler dengan metrik.py. Hasil di hasil_akhir/ (metrik_lengkap.csv, kekakuan.csv).
-
-27 plant uji: massa 0,7 / 1 / 1,3, kekakuan 0,8 / 1 / 1,2, redaman 0,5 / 1 / 1,5 kali nilai nominal.
-"(retuned)" memakai PID yang disetel ulang untuk Ender-3 V2 dan frekuensi shaper dari loop tertutupnya.
-"""
+#kode untuk membandingkan versial awal PID,ZV,ZVD denga yang sudah dikalibrasi (returned) terhadap variasi massa
+#kekakuan, dan redaman.
 import csv
 import itertools
 import os

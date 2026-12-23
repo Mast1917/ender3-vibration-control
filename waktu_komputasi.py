@@ -1,6 +1,4 @@
-"""Waktu hitung MPC dan RL per langkah kontrol 1 ms (X + Y), satu proses, satu thread, di komputer yang sama.
-
-RL dihitung dua kali: lewat Stable-Baselines3 dan sebagai perkalian matriks biasa (bobot yang sama)."""
+#Kode uuntuk mengukur lama perhitungan MPC dan RL 
 import time
 import numpy as np
 import torch

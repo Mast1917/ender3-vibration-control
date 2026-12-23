@@ -1,23 +1,15 @@
-"""Mathematical analysis of the residual RL loop. Writes hasil/analysis.txt.
-
-1. Two-mass model: natural frequencies and observability from the motor encoder.
-2. The PID+FF loop as implemented (1 ms sampling, filtered encoder velocity) is a discrete linear
-   system. Its spectral radius decides stability.
-3. The residual du is a bounded input (|du| <= DU_MAX) of that loop. For a stable loop the extra nozzle
-   motion is bounded by ||h||_1 * DU_MAX, with h the impulse response from du to the nozzle.
-   This holds for ANY policy as long as the motor force does not saturate.
-"""
+#kode untuk menghitung analisis secara matematis yaitu dari frekuensi alami, observabilitas, kestabilan, dan batas pengaruh 
+#reinforcement learning terhadap posisi nozzle. 
 import os
 import numpy as np
 import baselines as BL
 from trajectories import DT
 
-SUBSTEPS = 5                  # integration step = 0.2 ms, as in belt_env
+SUBSTEPS = 5                  
 H = DT / SUBSTEPS
 
 PLANTS = {"nominal": (1, 1, 1), "m+30_k-20": (1.3, .8, 1), "m-30_k+20": (.7, 1.2, 1),
           "c-50": (1, 1, .5), "k_38500": (1, 38500 / 8000, 1)}
-
 
 def plant_step(mm, mn, k, c, b):
     """Exact 1 ms map (x, u) -> x of the 5 semi-implicit Euler substeps used in belt_env."""
@@ -32,10 +24,9 @@ def plant_step(mm, mn, k, c, b):
         M = S @ M
     return M[:4, :4], M[:4, 4]
 
-
 def closed_loop(axis, plant):
     """State [xm vm xn vn, integral, filtered velocity, last encoder value], input du, zero reference."""
-    from belt_env import AXES, V_FILT        # imported here so plant_step works without PyTorch
+    from belt_env import AXES, V_FILT        
     q, (sm, sk, sc), i = AXES[axis], PLANTS[plant], AXES[axis]["i"]
     Ad, Bd = plant_step(q["mm"], q["mn"] * sm, q["k"] * sk, q["c"] * sc, q["b"])
     y = np.array([1.0, 0, 0, 0, 0, 0, 0])
@@ -47,7 +38,6 @@ def closed_loop(axis, plant):
     A[:4] += np.outer(Bd, u)
     A[4], A[5], A[6] = integ, vf, y
     return A, np.r_[Bd, 0, 0, 0]
-
 
 if __name__ == "__main__":
     from belt_env import AXES, DU_MAX, kalman_design

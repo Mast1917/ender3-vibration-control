@@ -1,12 +1,5 @@
-"""
-Perbandingan PID+FF, ZV, ZVD, MPC+KF, dan RL+KF pada robot, sensor, lintasan, dan metrik yang sama.
-
-Jalan : python bandingkan_kontroler.py
-Hasil : hasil/perbandingan.csv, hasil/kekakuan.csv, hasil/ringkasan.txt, dan grafik di hasil/
-
-Semua kontroler hanya membaca encoder motor (12,5 um). Galat dihitung terhadap lintasan asli.
-RL memakai tiga model (seed 0, 1, 2), hasilnya rata-rata dan simpangan baku.
-"""
+#kode untuk perbandingan versi awal dari PID, ZV, ZVD,MPC, dan RL.
+#tidak terdapat PID yang dikalibrasi
 import csv
 import os
 import numpy as np
@@ -20,7 +13,7 @@ import mpc_kalman as MPC
 from belt_env import AXES, DT, rollout
 from eval_rl import PLANTS, TRAJ, metrics
 
-HOLD = 0.3                                      # waktu diam setelah lintasan selesai [s]
+HOLD = 0.3                                      
 NAMES = ["PID+FF", "ZV", "ZVD", "MPC+KF", "RL+KF"]
 KEYS = ["rmse_mm", "contour_rmse_mm", "contour_max_mm", "resid_vib_mm", "finish_s", "u_rms_N", "u_max_N"]
 LABEL = {"nominal": "Nominal", "m+30_k-20": "Mass +30%, k -20%", "m-30_k+20": "Mass -30%, k +20%",
@@ -64,9 +57,9 @@ def score(traj, out, n_cmd):
     noz = np.stack([o["nozzle"] for o in out], 1) * 1e3
     m["resid_vib_mm"] = np.ptp(noz[n_cmd + 50:], axis=0).max() / 2
     far = np.nonzero(np.linalg.norm(noz - traj["pos"][-1, :2] * 1e3, axis=1) > 0.05)[0]
-    m["finish_s"] = (far[-1] + 1) * DT           # nozzle terakhir kali di luar 0,05 mm dari titik akhir
+    m["finish_s"] = (far[-1] + 1) * DT           
     if far[-1] == len(noz) - 1:
-        m["finish_s"] = np.nan                   # belum tenang sampai simulasi selesai
+        m["finish_s"] = np.nan                   
     return {k: float(m[k]) for k in KEYS}
 
 
@@ -119,7 +112,6 @@ if __name__ == "__main__":
                     say(f"  {c:7s}{r['contour_max_mm']:9.3f}{r['contour_rmse_mm']:9.3f}{r['rmse_mm']:9.3f}"
                         f"{r['resid_vib_mm']:9.3f}{r['finish_s']:9.3f}{r['u_max_N']:8.1f}")
 
-    # Sweep kekakuan sabuk asli, model di dalam kontroler tetap 8000 N/m
     ks = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 25, 30, 38.5]
     sq, sweep = TRAJ["square_aggressive"], []
     for name in ("PID+FF", "ZV", "MPC+KF", "RL+KF"):

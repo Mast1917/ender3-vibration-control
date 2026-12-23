@@ -1,7 +1,4 @@
-"""Evaluate PID+FF and the RL policies on the benchmark trajectories (test set only).
-
-Writes hasil/rl_results.csv (one row per controller, seed, trajectory, plant) and the figures.
-"""
+#kode untuk menguji PID dan ketiga varian RL pada lintasan yang tidak dipakai saat latihan
 import csv, glob, os
 from multiprocessing import Pool
 import numpy as np
@@ -12,8 +9,8 @@ from stable_baselines3 import PPO
 import trajectories as TR
 from belt_env import DT, rollout
 
-NOM = dict(v_max=0.18, a_max=3.0)      # printer limits
-AGG = dict(v_max=0.40, a_max=10.0)     # aggressive case used in baselines.py
+NOM = dict(v_max=0.18, a_max=3.0)      
+AGG = dict(v_max=0.40, a_max=10.0)     
 TRAJ = {
     "square_nominal": TR.traj_square(profile_type="scurve", **NOM),
     "square_aggressive": TR.traj_square(profile_type="trapezoidal", **AGG),
@@ -24,13 +21,13 @@ TRAJ = {
 for _name, _t in TR.traj_speed_sweep().items():
     TRAJ["sweep_" + _name] = _t
 for _t in TRAJ.values():
-    _t["acc"][-1] = 0.0                # the robot is at rest at the last sample
-PLANTS = {                             # (mass, stiffness, damping) scale
+    _t["acc"][-1] = 0.0                
+PLANTS = {                             
     "nominal": (1.0, 1.0, 1.0),
     "m+30_k-20": (1.3, 0.8, 1.0),
     "m-30_k+20": (0.7, 1.2, 1.0),
     "c-50": (1.0, 1.0, 0.5),
-    "k_38500": (1.0, 38500 / 8000, 1.0),   # stiffness for a 49.4 Hz ringing frequency
+    "k_38500": (1.0, 38500 / 8000, 1.0),   
 }
 FIELDS = ["controller", "seed", "trajectory", "plant", "rmse_mm", "max_err_mm", "contour_rmse_mm",
           "contour_max_mm", "resid_vib_mm", "settle_ms", "motion_time_s", "u_rms_N", "u_max_N", "compute_ms"]
@@ -50,14 +47,14 @@ def metrics(traj, o):
     ref = np.stack([o[0]["ref"], o[1]["ref"]], 1) * 1e3
     noz = np.stack([o[0]["nozzle"], o[1]["nozzle"]], 1) * 1e3
     e = np.linalg.norm(ref - noz, axis=1)
-    path = traj["pos"][:, :2] * 1e3                         # contour error: distance to the path
+    path = traj["pos"][:, :2] * 1e3                         
     a, d = path[:-1], np.diff(path, axis=0)
     L = np.maximum((d**2).sum(1), 1e-18)
     c = np.empty(len(noz))
     for j, p in enumerate(noz):
         s = np.clip(((p - a) * d).sum(1) / L, 0, 1)
         c[j] = np.sqrt((((a + s[:, None] * d) - p) ** 2).sum(1).min())
-    tail = noz[n + 50:]                                     # 50 ms after the reference stops
+    tail = noz[n + 50:]                                     
     bad = np.where(e[n:] > 0.05)[0]
     u = np.stack([o[0]["u"], o[1]["u"]], 1)
     return dict(rmse_mm=np.sqrt((e**2).mean()), max_err_mm=e.max(), contour_rmse_mm=np.sqrt((c**2).mean()),
@@ -65,8 +62,6 @@ def metrics(traj, o):
                 settle_ms=(bad[-1] + 1) * DT * 1e3 if len(bad) else 0.0, motion_time_s=traj["t"][-1],
                 u_rms_N=np.sqrt((u**2).mean()), u_max_N=np.abs(u).max(), compute_ms=o[0]["ms"] + o[1]["ms"])
 
-
-# label -> model file tag. "enc" policies see encoder errors only (no Kalman filter): ablation
 TAGS = {"RL+KF (DR)": "kf-dr", "RL+KF (no DR)": "kf-nodr", "RL encoder only (DR)": "enc-dr"}
 
 
@@ -121,7 +116,7 @@ if __name__ == "__main__":
         fig.savefig(f"hasil/{n}.pdf")
         plt.close(fig)
 
-    fig, axs = plt.subplots(1, 2, figsize=(7.1, 2.4), sharey=True)      # training curves
+    fig, axs = plt.subplots(1, 2, figsize=(7.1, 2.4), sharey=True)      
     for a, ax in zip(axs, "XY"):
         for l, tag in list(TAGS.items())[:2]:
             cs = [np.loadtxt(f, delimiter=",", skiprows=1) for f in sorted(glob.glob(f"models/ppo_{ax}_{tag}_s*_curve.csv"))]
@@ -134,7 +129,7 @@ if __name__ == "__main__":
     axs[0].legend()
     save(fig, "fig_training")
 
-    fig, axs = plt.subplots(1, 2, figsize=(7.1, 2.8))                   # corner and error in time
+    fig, axs = plt.subplots(1, 2, figsize=(7.1, 2.8))                   
     sq = TRAJ["square_aggressive"]["pos"] * 1e3
     axs[0].plot(sq[:, 0], sq[:, 1], "k--", lw=1, label="Reference")
     for l in labs:
@@ -147,7 +142,7 @@ if __name__ == "__main__":
     axs[1].set(xlabel="Time (s)", ylabel="Nozzle error (mm)", title="Aggressive square, nominal plant")
     save(fig, "fig_corner")
 
-    fig, axs = plt.subplots(2, 1, figsize=(7.1, 4.4), sharex=True)       # robustness
+    fig, axs = plt.subplots(2, 1, figsize=(7.1, 4.4), sharex=True)       
     for a, key, yl in zip(axs, ("rmse_mm", "resid_vib_mm"), ("Nozzle RMSE (mm)", "Residual vibration (mm)")):
         for j, l in enumerate(labs):
             v = np.array([ms(l, "square_aggressive", p, key) for p in PLANTS])

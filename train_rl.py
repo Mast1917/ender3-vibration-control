@@ -1,4 +1,6 @@
-"""Train residual PPO policies.  Example: python train_rl.py --axis X Y --seeds 0 1 2"""
+#kode untuk melatih RL dengan algoritma PPO di PyTorch dan terpisah untuk sumbu X dan Y
+
+
 import argparse, csv, os, time
 import numpy as np
 import torch

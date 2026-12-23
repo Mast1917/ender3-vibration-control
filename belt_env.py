@@ -1,17 +1,4 @@
-"""
-Belt-axis simulator and RL environment.
-
-Control law:  u = PID + feedforward + du,   du = policy output, |du| <= DU_MAX  (residual RL)
-
-* Plant: two-mass belt model, one axis at a time (X and Y are decoupled).
-* Integration: 0.2 ms steps. Controller: 1 ms. Policy: every 2 ms.
-* Physical parameters come from the header of trajectories.py, PID gains and force limit
-  from baselines.py, so there is one place to change each number.
-* The policy only sees the motor encoder and the reference. The true nozzle position is used
-  in the reward during training (simulation only), never in the observation.
-* Observation "kf": motor and nozzle errors estimated by a steady-state Kalman filter that uses
-  the NOMINAL model and the encoder. Observation "enc": last 4 encoder errors (ablation).
-"""
+#kode untuk simulator belt dengan 2 massa sekaligus untuk lingkungan tempat RL berlatih
 import numpy as np
 from scipy.linalg import expm, solve_discrete_are
 import gymnasium as gym
@@ -20,18 +7,18 @@ from stable_baselines3.common.vec_env import VecEnv
 import baselines as BL
 import trajectories as TR
 
-DT = TR.DT                    # controller period [s]
+DT = TR.DT                    # controller period 
 SUBSTEPS = 5                  # integration step = 0.2 ms
 H = DT / SUBSTEPS
-HOLD = 2                      # policy acts every HOLD controller steps (2 ms)
-DU_MAX = 15.0                 # residual force limit [N]
-ENC_RES = 0.040 / (200 * 16)  # encoder resolution [m] (40 mm/rev, 200 steps, 1/16)
-V_FILT = 0.4                  # low-pass factor for the encoder velocity
-PREVIEW = (0, 5, 10, 20, 30)  # reference preview [ms]
-N_HIST = 4                    # past encoder errors in the observation
-EP_LEN = 600                  # episode length [controller steps]
-WINDOW = (-6, 0, 3, 6, 10, 15, 20, 30)   # reference samples for the "kf" observation [ms]
-F_DIST = 3.0                  # Kalman process noise: random force on each mass [N]
+HOLD = 2                      
+DU_MAX = 15.0                 # residual force limit 
+ENC_RES = 0.040 / (200 * 16)  
+V_FILT = 0.4                  
+PREVIEW = (0, 5, 10, 20, 30)  
+N_HIST = 4                    
+EP_LEN = 600                  # controller steps
+WINDOW = (-6, 0, 3, 6, 10, 15, 20, 30)   
+F_DIST = 3.0                  # Kalman process noise
 PAD = max(PREVIEW) + 2
 N_OBS = {"enc": 2 * N_HIST + 1 + 2 * len(PREVIEW), "kf": 5 + 2 * len(WINDOW)}
 
@@ -83,11 +70,11 @@ class BeltAxis:
         self.umax = BL.F_MAX[i]
         self.obs_mode = obs_mode
         self.Ad, self.Bd, self.L = kalman_design(self.mm, self.mn0, self.k0, self.c0, self.b)
-        self.xh = np.zeros((n, 4))                   # Kalman prediction
+        self.xh = np.zeros((n, 4))                   
         self.idx = np.arange(n)
         self.ref = np.zeros((n, 3, length + PAD))
         self.mn, self.k, self.c = np.full(n, self.mn0), np.full(n, self.k0), np.full(n, self.c0)
-        self.x = np.zeros((n, 4))                    # xm, vm, xn, vn
+        self.x = np.zeros((n, 4))                    
         self.I, self.vf, self.y_last = np.zeros(n), np.zeros(n), np.zeros(n)
         self.du_last, self.u = np.zeros(n), np.zeros(n)
         self.he, self.hd = np.zeros((n, N_HIST)), np.zeros((n, N_HIST))
@@ -109,7 +96,7 @@ class BeltAxis:
         return np.round(self.x[:, 0] / ENC_RES) * ENC_RES
 
     def estimate(self, y):
-        return self.xh + np.outer(y - self.xh[:, 0], self.L)       # Kalman correction
+        return self.xh + np.outer(y - self.xh[:, 0], self.L)       
 
     def step(self, du):
         """One controller step (1 ms). Returns true nozzle position and velocity error."""
@@ -120,12 +107,12 @@ class BeltAxis:
         self.y_last = y
         e, de = r[:, 0] - y, r[:, 1] - self.vf
         self.I += e * DT
-        u = self.kp * e + self.ki * self.I + self.kd * de          # PID
-        u += (self.mm + self.mn0) * r[:, 2] + self.b * r[:, 1]     # nominal feedforward
+        u = self.kp * e + self.ki * self.I + self.kd * de          
+        u += (self.mm + self.mn0) * r[:, 2] + self.b * r[:, 1]     
         self.u = np.clip(u + du, -self.umax, self.umax)
-        self.xh = xf @ self.Ad.T + np.outer(self.u, self.Bd)       # Kalman prediction
+        self.xh = xf @ self.Ad.T + np.outer(self.u, self.Bd)       
         x = self.x
-        for _ in range(SUBSTEPS):                                  # semi-implicit Euler
+        for _ in range(SUBSTEPS):                                  
             f = self.k * (x[:, 0] - x[:, 2]) + self.c * (x[:, 1] - x[:, 3])
             x[:, 1] += H * (self.u - self.b * x[:, 1] - f) / self.mm
             x[:, 3] += H * f / self.mn
@@ -161,7 +148,7 @@ class BeltVecEnv(VecEnv):
         super().__init__(n_envs, gym.spaces.Box(-10, 10, (N_OBS[obs_mode],), np.float32),
                          gym.spaces.Box(-1, 1, (1,), np.float32))
         self.rng = np.random.default_rng(seed)
-        self.ranges = (mass_range, stiff_range, damp_range)     # domain randomisation
+        self.ranges = (mass_range, stiff_range, damp_range)     
         self.bank = [random_reference(self.rng) for _ in range(400)]
         self.ax = BeltAxis(axis, n_envs, EP_LEN, obs_mode)
 
@@ -182,7 +169,7 @@ class BeltVecEnv(VecEnv):
         reward = np.zeros(self.num_envs)
         for _ in range(HOLD):
             ep, ev = ax.step(du)
-            ep = np.abs(ep) * 1e3                                       # [mm]
+            ep = np.abs(ep) * 1e3                                       
             reward -= (ep + 0.5 * np.minimum(ep**2, 9.0) + 2.0 * np.abs(ev)) / HOLD
         reward -= 0.02 * ((du - ax.du_last) / DU_MAX) ** 2 + 0.002 * self.actions**2
         ax.du_last = du
@@ -223,7 +210,6 @@ def rollout(axis, reference, model=None, mn_scale=1.0, k_scale=1.0, c_scale=1.0,
 
 
 if __name__ == "__main__":
-    # Check against the MATLAB plant test: +30 N for 40 ms, then -30 N for 40 ms, axis X
     q, x, X = AXES["X"], np.zeros(4), []
     for i in range(1250):
         t = i * 2e-4

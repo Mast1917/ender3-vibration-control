@@ -1,35 +1,20 @@
-"""
-Reference trajectories and motion profiles (trapezoidal and S-curve)
-
-Parameters of the printer are in the header below and are shared by every controller.
-Each generator returns arrays t, pos, vel, acc, jerk in SI units.
-"""
-
+#kode untuk membuat lintasan persegi, lingkaran, zigzag, dan speed sweep dengan profil trapezoidal
 import numpy as np
 import matplotlib.pyplot as plt
 
-# ==============================================================================
-# HEADER CONFIG: SYSTEM PARAMETERS
-# ==============================================================================
-DT = 0.001  # Simulation timestep (seconds) -> 1 kHz sampling rate
-
-# Robot Physical Parameters (SI Units: kg, N/m, Ns/m)
-# Creality Ender-3 V2, MK8 hotend, 0.4 mm brass nozzle
-M_MOTOR_X, M_MOTOR_Y, M_MOTOR_Z = 0.13, 0.13, 0.50     # Equivalent motor mass (kg)
+# Parameter Ender-3 V2
+DT = 0.001  #1 kHz sampling rate
+M_MOTOR_X, M_MOTOR_Y, M_MOTOR_Z = 0.13, 0.13, 0.50     # masa motor (kg)
 M_NOZZLE_X, M_NOZZLE_Y, M_NOZZLE_Z = 0.40, 0.85, 1.20  # carriage, bed, gantry (kg)
-B_MOTOR_X, B_MOTOR_Y, B_MOTOR_Z = 0.5, 0.5, 5.0        # Motor viscous damping (Ns/m)
+B_MOTOR_X, B_MOTOR_Y, B_MOTOR_Z = 0.5, 0.5, 5.0        # Motor viscous damping 
+K_BELT_X, K_BELT_Y = 8000.0, 8000.0  # Belt stiffness 
+C_BELT_X, C_BELT_Y = 2.8, 2.8         # Belt damping 
+GRAVITY = 9.81  # Gravitasi Z-axis 
 
-# Timing Belt Elasticity & Internal Damping (X and Y axes)
-K_BELT_X, K_BELT_Y = 8000.0, 8000.0  # Belt stiffness (N/m)
-C_BELT_X, C_BELT_Y = 2.8, 2.8         # Belt internal damping (Ns/m)
-GRAVITY = 9.81                         # Gravitational acceleration for Z-axis (m/s^2)
-
-# Default Printer Kinematic Limits
-V_MAX_DEFAULT = 0.30   # Maximum velocity (m/s) -> 300 mm/s
-A_MAX_DEFAULT = 5.0    # Maximum acceleration (m/s^2) -> 5000 mm/s^2
-J_MAX_DEFAULT = 150.0  # Maximum jerk for S-Curve profile (m/s^3)
-# ==============================================================================
-
+# settingan default
+V_MAX_DEFAULT = 0.30   # Maximum velocity 
+A_MAX_DEFAULT = 5.0    # Maximum acceleration 
+J_MAX_DEFAULT = 150.0  
 
 def generate_1d_profile(distance, v_max, a_max, j_max=None, profile_type="scurve", dt=DT):
     """
@@ -51,7 +36,6 @@ def generate_1d_profile(distance, v_max, a_max, j_max=None, profile_type="scurve
         d_acc = 0.5 * a_max * t_acc**2
 
         if 2 * d_acc > dist:
-            # Triangular velocity profile (distance too short to reach v_max)
             t_acc = np.sqrt(dist / a_max)
             t_flat = 0.0
         else:
@@ -73,7 +57,6 @@ def generate_1d_profile(distance, v_max, a_max, j_max=None, profile_type="scurve
         v[-1] = 0.0
         s = np.cumsum(v) * dt
 
-        # Normalize to guarantee exact target displacement
         if s[-1] > 0:
             scale = dist / s[-1]
             s *= scale
@@ -82,7 +65,6 @@ def generate_1d_profile(distance, v_max, a_max, j_max=None, profile_type="scurve
         j = np.gradient(a, dt)
 
     elif profile_type == "scurve":
-        # 7-Segment Jerk-Limited S-Curve Profile
         t_j = a_max / j_max
         if v_max < a_max * t_j:
             t_j = np.sqrt(v_max / j_max)
@@ -96,7 +78,6 @@ def generate_1d_profile(distance, v_max, a_max, j_max=None, profile_type="scurve
         d_acc = 0.5 * v_lim * t_a
 
         if 2 * d_acc > dist:
-            # Scale down time intervals if distance is shorter than acceleration distance
             ratio = (dist / (2 * d_acc)) ** (1/3)
             t_j *= ratio
             t_a *= ratio
@@ -185,11 +166,6 @@ def build_waypoint_trajectory(waypoints, v_max=V_MAX_DEFAULT, a_max=A_MAX_DEFAUL
     t = np.arange(len(pos)) * dt
 
     return {"t": t, "pos": pos, "vel": vel, "acc": acc, "jerk": jerk}
-
-
-# ==============================================================================
-# 4 BENCHMARK TRAJECTORY SCENARIOS
-# ==============================================================================
 
 def traj_square(side=0.10, z_height=0.05, profile_type="scurve", v_max=V_MAX_DEFAULT, a_max=A_MAX_DEFAULT):
     """Scenario 1: Square Perimeter (tests sharp 90-degree corner excitation)."""
