@@ -1,0 +1,13 @@
+Axis X: free 45.4 Hz, motor held 22.5 Hz, zeta 0.050, observability rank 4, Kalman error spectral radius 0.9375
+  nominal    spectral radius 0.99997 | least damped mode  73.3 Hz, zeta 0.271 | nozzle bound 12.5 mm for |du| <= 15 N
+  m+30_k-20  spectral radius 0.99997 | least damped mode  71.3 Hz, zeta 0.310 | nozzle bound 14.2 mm for |du| <= 15 N
+  m-30_k+20  spectral radius 0.99997 | least damped mode  76.1 Hz, zeta 0.230 | nozzle bound 11.8 mm for |du| <= 15 N
+  c-50       spectral radius 0.99997 | least damped mode  72.5 Hz, zeta 0.256 | nozzle bound 12.5 mm for |du| <= 15 N
+  k_38500    spectral radius 0.99997 | least damped mode  11.2 Hz, zeta 0.807 | nozzle bound 12.1 mm for |du| <= 15 N
+Axis Y: free 42.4 Hz, motor held 15.4 Hz, zeta 0.047, observability rank 4, Kalman error spectral radius 0.9567
+  nominal    spectral radius 0.99998 | least damped mode  80.4 Hz, zeta 0.263 | nozzle bound 12.4 mm for |du| <= 15 N
+  m+30_k-20  spectral radius 0.99998 | least damped mode  78.8 Hz, zeta 0.289 | nozzle bound 14.6 mm for |du| <= 15 N
+  m-30_k+20  spectral radius 0.99998 | least damped mode  82.3 Hz, zeta 0.237 | nozzle bound 10.5 mm for |du| <= 15 N
+  c-50       spectral radius 0.99998 | least damped mode  79.7 Hz, zeta 0.252 | nozzle bound 12.4 mm for |du| <= 15 N
+  k_38500    spectral radius 0.99998 | least damped mode   8.3 Hz, zeta 0.600 | nozzle bound 10.7 mm for |du| <= 15 N
+Actor: 5633 parameters, one evaluation every 2 ms

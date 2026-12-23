@@ -1,0 +1,13 @@
+
+Waktu komputasi per langkah kontrol, 3 sumbu + KF (batas real-time 1000 us)
+QP bila perlu    median   107 us | p99   399 us | maks   866 us | QP gagal 0
+QP tiap langkah  median   844 us | p99  1638 us | maks  3177 us | QP gagal 0
+
+Uji kendala
+normal           maks |F|  11.24 N | maks |v motor| 0.418 m/s | langkah ber-QP    0 | QP gagal 0 | galat akhir 0.002 mm
+|F| <= 6 N       maks |F|   6.00 N | maks |v motor| 0.435 m/s | langkah ber-QP  396 | QP gagal 0 | galat akhir 0.001 mm
+|v| <= 0,35 m/s  maks |F|  10.93 N | maks |v motor| 0.371 m/s | langkah ber-QP 1126 | QP gagal 0 | galat akhir 0.001 mm
+
+Kestabilan loop tertutup MPC + KF (radius spektral, stabil bila < 1)
+Sumbu X: m x1, k x1: 0.9873 | m x1.3, k x0.8: 0.9873 | m x0.7, k x1.2: 0.9872 | m x1, k x4.8125: 1.0751 | batas kekakuan sekitar 16336 N/m
+Sumbu Y: m x1, k x1: 0.9871 | m x1.3, k x0.8: 0.9873 | m x0.7, k x1.2: 0.9870 | m x1, k x4.8125: 1.1165 | batas kekakuan sekitar 12535 N/m

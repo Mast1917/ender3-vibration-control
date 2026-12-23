@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+*.asv
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
